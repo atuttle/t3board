@@ -1,5 +1,7 @@
 # T3 Board
 
+![T3 Board with Suggested tasks, Needs my attention, Working and Needs coworker attention columns](docs/preview.jpg)
+
 A Kanban home screen for the T3 Code nightly desktop app on macOS. T3 Code loads it through **View → Use Custom Frontend**. Each nightly is rebuilt from T3 Code's source with the board added, so everything outside the board stays stock.
 
 If the board breaks or the window goes blank, choose **View → Restore Bundled Frontend** from the macOS menu bar.
