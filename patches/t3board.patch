@@ -1,0 +1,44 @@
+diff --git a/apps/web/src/routes/_chat.index.tsx b/apps/web/src/routes/_chat.index.tsx
+index 0750bbfe..ae9515b2 100644
+--- a/apps/web/src/routes/_chat.index.tsx
++++ b/apps/web/src/routes/_chat.index.tsx
+@@ -7,6 +7,7 @@ import { T, useGT } from "gt-react";
+ import { useEffect, useEffectEvent, useRef, useState } from "react";
+ 
+ import { isElectron } from "../env";
++import { BoardHome } from "../board/BoardHome";
+ import { NoProjectsHero } from "../components/NoProjectsHero";
+ import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
+ import { Button } from "../components/ui/button";
+@@ -40,7 +41,7 @@ function ChatIndexRouteView() {
+     if (environments.length === 0) return <HostedEmptyState />;
+   }
+ 
+-  return <IndexDraftLanding />;
++  return <BoardHome stock={<IndexDraftLanding />} />;
+ }
+ 
+ function IndexDraftLanding() {
+diff --git a/apps/web/src/routes/_chat.tsx b/apps/web/src/routes/_chat.tsx
+index c65ed390..139fff7d 100644
+--- a/apps/web/src/routes/_chat.tsx
++++ b/apps/web/src/routes/_chat.tsx
+@@ -1,6 +1,7 @@
+ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+ 
+ import { ThreadRouteView } from "../components/ThreadRouteView";
++import { BoardCardFrame } from "../board/BoardCardFrame";
+ import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
+ import { isAppModalPage } from "../components/sidebar/mainAppLocation";
+ import { SidebarInset } from "../components/ui/sidebar";
+@@ -18,7 +19,9 @@ function ChatRouteLayout() {
+         <ThreadLinkPrompt threadRef={shownTarget.threadRef} />
+       ) : null}
+       {shownTarget ? (
+-        <ThreadRouteView target={shownTarget} background={modalOpen} />
++        <BoardCardFrame>
++          <ThreadRouteView target={shownTarget} background={modalOpen} />
++        </BoardCardFrame>
+       ) : modalOpen ? (
+         <SidebarInset className="h-dvh" />
+       ) : (

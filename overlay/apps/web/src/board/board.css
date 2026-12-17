@@ -1,0 +1,34 @@
+/* T3 Board. Plain (unlayered) CSS, so it wins over Tailwind's layered utilities. */
+
+/*
+ * Upstream's thread view sizes itself to the window (`h-svh md:h-dvh`). Inside the card it fills
+ * the card instead.
+ */
+[data-t3board-card] > [data-slot="sidebar-inset"] {
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+/*
+ * Upstream pins the thread's titlebar controls (right panel, terminal toggles) to the window's
+ * top-right with `position: fixed` and these variables. Move them to the card's corner; the card
+ * sits below the topbar strip and 1.5rem (inset-x-6) in from the window's sides.
+ */
+[data-t3board-card] {
+  --workspace-controls-top: var(--workspace-topbar-height);
+  --workspace-controls-right: calc(1.5rem + env(safe-area-inset-right) + 0.75rem);
+}
+
+/* Upstream's in-header panel toggle uses the same variable, but relative to the header. */
+/* (Only the absolute one: the header can also hold the window-fixed controls.) */
+[data-t3board-card] [data-chat-header] [data-workspace-titlebar-controls].absolute {
+  --workspace-controls-top: 0px;
+}
+
+/* The window's sidebar toggle lives outside the card. With the sidebar collapsed, drop it into
+   the card's header row. */
+[data-sidebar-state="collapsed"]:not([data-sidebar-drag-state="expanded"]):has([data-t3board-frame])
+  [data-sidebar-control] {
+  top: calc(var(--workspace-controls-top) + var(--workspace-topbar-height));
+}

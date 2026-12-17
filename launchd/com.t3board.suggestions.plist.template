@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Rendered by scripts/install-launchd.sh; the @...@ values are filled in there. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.t3board.suggestions</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>@REPO@/scripts/suggestions.sh</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>@PATH@</string>
+    <key>T3BOARD_HOME</key>
+    <string>@T3BOARD_HOME@</string>
+    <key>T3BOARD_FRONTEND_DIR</key>
+    <string>@FRONTEND_DIR@</string>
+    <key>T3BOARD_APP</key>
+    <string>@APP_PATH@</string>
+  </dict>
+  <!-- Every 15 minutes: one GitHub request for the Suggested tasks column. -->
+  <key>StartInterval</key>
+  <integer>900</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>@T3BOARD_HOME@/logs/suggestions.log</string>
+  <key>StandardErrorPath</key>
+  <string>@T3BOARD_HOME@/logs/suggestions.log</string>
+</dict>
+</plist>
