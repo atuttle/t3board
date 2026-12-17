@@ -1,32 +1,68 @@
 # T3 Board
 
-A Kanban home screen for T3 Code nightly, loaded through **View → Use Custom Frontend**. Each nightly is rebuilt with the board on top, so everything outside the board stays stock.
+A Kanban home screen for the T3 Code nightly desktop app on macOS. T3 Code loads it through **View → Use Custom Frontend**. Each nightly is rebuilt from T3 Code's source with the board added, so everything outside the board stays stock.
 
-Escape hatch: **View → Restore Bundled Frontend** in the macOS menu bar. It works even if the window is blank.
-
-## Layout
-
-- `overlay/` – new files copied into the upstream checkout (`apps/web/src/board/`).
-- `patches/t3board.patch` – the only edits to upstream files: `routes/_chat.tsx` (card frame around `ThreadRouteView`) and `routes/_chat.index.tsx` (board instead of a new draft).
-- `scripts/build.sh <tag>` – clone upstream at a tag, apply the patch and overlay, `pnpm install --frozen-lockfile`, typecheck, `vp build`. Output goes to `~/.t3board/builds/<version>/`.
-- `scripts/deploy.sh <version>` – swap a build into the Custom Frontend folder, keeping its `data/`.
-- `scripts/tick.sh` – one pass of the pipeline: build new nightly tags, deploy the build matching the installed app, notify on failure.
-- `scripts/install-launchd.sh` – run `tick.sh` every minute and whenever the app's `Info.plist` changes. It checks upstream tags every 15 minutes.
-  It also runs `scripts/suggestions.sh` every 15 minutes, which fills the Suggested tasks column from GitHub (see `SUGGESTIONS.md`; repos for Dependabot and other open issues go in `~/.t3board/suggestions-repos.txt`).
-- `SUGGESTIONS.md` – the contract for whatever writes `data/suggestions.json`, and how this repo's writer (`scripts/suggestions.sh`) picks items.
+If the board breaks or the window goes blank, choose **View → Restore Bundled Frontend** from the macOS menu bar.
 
 ## Setup
 
-Needs `git`, `node` and `pnpm` on `PATH` (upstream pins its pnpm version through `packageManager`), plus `gh` (signed in) and `jq` for Suggested tasks.
+### 1. Check the tools
+
+Needed on `PATH`:
+
+- `git`, `node` and `pnpm`. T3 Code sets its pnpm version in `packageManager`.
+- `gh`, signed in (`gh auth status`), and `jq`. Both are for the Suggested tasks column.
+- T3 Code Nightly installed at `/Applications/T3 Code (Nightly).app`. If it's somewhere else, set `T3BOARD_APP` (see [Settings](#settings)).
+
+### 2. Create the settings files (optional)
+
+Both live in `~/.t3board/`.
+
+- `suggestions-repos.txt`: repos to check for Dependabot PRs and other open issues, one `owner/repo` per line. Step 4 creates an empty one if it's missing. See `SUGGESTIONS.md`.
+- `new-thread-environments.txt`: T3 machine names, one per line, in order of preference for a review request's **New thread** button. With no file, the button uses any machine that has the project, the primary one first. The build bakes this file in, so create it before the first build, or rebuild after editing it.
+
+`#` starts a comment in both files.
+
+### 3. Build and deploy once
 
 ```sh
-scripts/tick.sh                # builds the installed version and deploys it to ~/.t3board/frontend
-scripts/install-launchd.sh     # keeps it current from now on
+scripts/tick.sh
 ```
 
-Then in T3 Code: **View → Use Custom Frontend** and pick `~/.t3board/frontend`.
+This builds the board for the installed T3 Code version and deploys it to `~/.t3board/frontend`. The first build takes a few minutes. When it succeeds, `~/.t3board/frontend/t3board-version.txt` holds the installed version. If it fails, read `~/.t3board/logs/build-<version>.log`.
 
-Settings (environment variables, picked up by the launchd agent at install time):
+### 4. Schedule the background jobs
+
+```sh
+scripts/install-launchd.sh
+```
+
+This installs and starts two launchd agents in `~/Library/LaunchAgents/`:
+
+| Agent | Runs | When |
+|---|---|---|
+| `com.t3board.pipeline` | `scripts/tick.sh` | Every minute, and whenever the app's `Info.plist` changes (an update) |
+| `com.t3board.suggestions` | `scripts/suggestions.sh` | Every 15 minutes |
+
+The installer checks the tools from step 1 and copies this shell's `PATH` and settings into the agents. Run it again after changing a setting, a tool's location, or the repo's location. To stop and remove both agents:
+
+```sh
+scripts/install-launchd.sh --remove
+```
+
+To confirm they're loaded: `launchctl print gui/$(id -u)/com.t3board.pipeline` (and the same for `com.t3board.suggestions`). Logs go to `~/.t3board/logs/tick.log` and `~/.t3board/logs/suggestions.log`.
+
+### 5. Point T3 Code at the board
+
+In T3 Code choose **View → Use Custom Frontend** and pick `~/.t3board/frontend`.
+
+### 6. Allow notifications
+
+The pipeline notifies through `osascript`, so macOS files the notifications under Script Editor. If none show up, allow Script Editor in **System Settings → Notifications**.
+
+## Settings
+
+Environment variables. The launchd agents pick them up when `scripts/install-launchd.sh` runs.
 
 | Variable | Default |
 |---|---|
@@ -34,34 +70,54 @@ Settings (environment variables, picked up by the launchd agent at install time)
 | `T3BOARD_FRONTEND_DIR` | `$T3BOARD_HOME/frontend` |
 | `T3BOARD_APP` | `/Applications/T3 Code (Nightly).app` |
 
-Logs: `~/.t3board/logs/tick.log` and `build-<version>.log`.
+## Keyboard shortcuts
 
-When a new nightly tag appears (checked every 15 minutes), the tick builds it and tells you: "Nightly X is out. Rebuilding the board; don't restart T3 Code to update yet", then "Board for nightly X is ready; safe to restart T3 Code to update" (or "Board build failed for nightly X"). A build takes a few minutes.
+| Keys | Where | Does |
+|---|---|---|
+| Ctrl+Opt+Shift+Cmd+/ | Board | Opens or closes board search |
+| Ctrl+Opt+Shift+Cmd+W | Thread card | Closes the card, whatever has focus |
+| Shift+Esc | Thread card | Closes the card. An open menu or dialog, the terminal, or the embedded browser page uses Shift+Esc first; press it again |
+| Ctrl+Opt+Shift+Cmd+W or Shift+Esc | Board | Reopens the last thread card shown, without unsettling it |
+| Cmd+Shift+S | Thread card | Settles the thread (T3 Code's shortcut) and closes the card. Snoozing from the thread menu closes it too |
+| Cmd+B | Anywhere | Shows or hides T3 Code's sidebar (T3 Code's shortcut) |
 
-When the app updates, the tick (every minute) swaps the matching build in within 3 minutes of the restart, building it first if needed. If it wasn't ready in time you get one notification and the current board stays until T3 Code next restarts or quits, so a swap never reloads the window while you work. Offline, the tick logs once and retries after the next successful tag check.
+Plain Esc is left alone, because T3 Code uses it to stop a running thread. The board's own shortcuts are set in `overlay/apps/web/src/board/constants.ts` and don't appear in T3 Code's shortcut settings.
 
-After changing `overlay/` or `patches/` for the nightly you already run, rebuild and swap it in by hand: `scripts/build.sh v<version> && scripts/deploy.sh <version>` (the version is in `~/.t3board/frontend/t3board-version.txt`). The window reloads.
+## Staying current
 
-A failed build is retried after 3 hours. After fixing the patch or overlay, `rm ~/.t3board/state/failed-<version>` and run `scripts/tick.sh` to retry now.
+- **New nightly:** the pipeline checks T3 Code's release tags every 15 minutes. When a new nightly appears, it builds the board for it and notifies you twice: "Nightly X is out. Rebuilding the board; don't restart T3 Code to update yet", then "Board for nightly X is ready; safe to restart T3 Code to update".
+- **App updated:** the pipeline swaps in the matching build within 3 minutes of the restart, building it first if needed. A swap never reloads the window while you're working. If the build wasn't ready in time, you get one notification and the current board stays until T3 Code restarts or quits.
+- **Offline:** the pipeline logs it once and tries again after the next successful tag check.
 
-Notifications come from `osascript`, so macOS files them under Script Editor. If they never show up, allow Script Editor in System Settings → Notifications.
+### Rebuilding by hand
 
-## Expected breakage
+After editing `overlay/`, `patches/` or `new-thread-environments.txt`, rebuild the version you run and swap it in:
 
-Roughly 10–20% of nightlies. When a build fails, the folder is left alone and you get "Board build failed for nightly X". The usual causes:
+```sh
+scripts/build.sh v<version> && scripts/deploy.sh <version>
+```
 
-- The patch no longer applies (upstream changed `_chat.tsx` or `_chat.index.tsx`). Regenerate it against the new tag.
-- The typecheck fails in `src/board/`: upstream renamed or reshaped a thread helper the board reads (`partitionThreadList`, `isThreadWorking`, `resolveThreadRequest`, `useThreadSearch`, `useOlderSettledShelf`, snooze presets, ...).
+The version is in `~/.t3board/frontend/t3board-version.txt`.
 
-## Notes
+### When a build fails
 
-- The board uses upstream's own helpers for thread data and snooze state; it doesn't copy their logic.
-- Search shortcut: Ctrl+Opt+Shift+Cmd+/ (`BOARD_SEARCH_SHORTCUT` in `overlay/apps/web/src/board/constants.ts`). It only listens while the board is in front and doesn't appear in T3's shortcut settings.
-- Close-card shortcuts: Ctrl+Opt+Shift+Cmd+W (`BOARD_CLOSE_CARD_SHORTCUT`, same file) works whatever has focus. Shift+Esc also closes the card unless something focused uses it first (an open menu or dialog, the terminal, or the embedded browser page, where Shift+Esc means "leave the page"); press it again. On the board itself, either one reopens the last thread card shown, as it is (a settled thread stays settled). Plain Esc stays unbound (upstream uses it to stop a running thread).
-- T3 remembers the sidebar's open state, so the board closes it once on first run and leaves it to Cmd+B after that. No `AppSidebarLayout.tsx` change needed.
-- Subscription usage sits at the bottom of the rail: one pair of bars per account that reports limits (5-hour on the left, weekly on the right; an account with neither, like a free monthly plan, shows the windows it has). Usage fills from the bottom; the white line is how far through the window you are. Usage above the line is red; unused room below it is a lighter shade. Each account's color and initials match its badge in Settings → Providers (color edits show up right away; no color set means the provider's default). Hover for numbers, click for the Usage page.
-- With the sidebar closed, upstream's update button (the sidebar footer's update pill, restart included) shows at the bottom of the board's rail. It's only there during an update check, or when there's an update or an update error. While a thread card is open it isn't shown; close the card or press Cmd+B for the sidebar's.
-- Work / Personal tabs: the board opens on Work. Right-click a card (or its … button) → Work / Personal to mark the thread or its whole project. A thread follows its project unless marked on its own; unmarked projects are Work. Suggested tasks follow the project for their `repo`. Marks are stored in this app's browser storage (`t3board:profiles`), so they don't sync to other machines, and the menu exists only on board cards, not in T3's sidebar.
-- Unsent drafts look the same as in the sidebar. A new-thread draft gets a gold card at the top of Needs my attention, filtered by project tab: click it to reopen, or press X to discard. A thread card whose composer holds unsent text turns gold and shows a pen. A hover X on that card discards the text.
-- Personal settings stay outside the repo, in `~/.t3board/`: `suggestions-repos.txt` (see `SUGGESTIONS.md`) and `new-thread-environments.txt`, which lists machines in order of preference for a review request's New thread button. `scripts/build.sh` bakes the second into the build, so rebuild and deploy after editing it.
-- Board copy is English only; it isn't wired into upstream's i18n.
+Expect this on roughly 10–20% of nightlies. The deployed board stays as it was, and you get "Board build failed for nightly X". Usual causes:
+
+- The patch no longer applies, because T3 Code changed `routes/_chat.tsx` or `routes/_chat.index.tsx`. Regenerate `patches/t3board.patch` against the new tag.
+- The typecheck fails in `src/board/`, because T3 Code renamed or reshaped a helper the board uses (`partitionThreadList`, `isThreadWorking`, `useThreadSearch`, snooze presets, and so on).
+
+The pipeline retries a failed build after 3 hours. To retry now, after fixing it: `rm ~/.t3board/state/failed-<version>`, then `scripts/tick.sh`.
+
+## What's on the board
+
+- **Columns:** Needs my attention, Working, Needs coworker attention, and Suggested tasks. Cards show linked PRs and, for working threads, which machine they run on. See `SUGGESTIONS.md` for the Suggested tasks column.
+- **Work and Personal tabs:** the board opens on Work. Right-click a card, or use its … button, to mark the thread or its whole project as Work or Personal. A thread follows its project unless you mark it on its own, and unmarked projects count as Work. Suggested tasks follow the project for their repo. Marks are kept in this app's browser storage, so they don't sync between machines.
+- **Unsent drafts:** a new-thread draft you haven't sent shows as a gold card at the top of Needs my attention. Click it to reopen, or press its X to discard. A thread card with unsent text in its composer turns gold and shows a pen; its hover X discards the text.
+- **Usage meters:** the bottom of the rail shows a pair of bars for each account that reports limits: 5-hour on the left, weekly on the right. An account with neither, like a free monthly plan, shows the windows it has. The white line marks how far through the window you are, and usage above it turns red. Colors and initials match each account's badge in **Settings → Providers**. Hover for numbers; click for the Usage page.
+- **Update button:** with the sidebar closed, T3 Code's update button shows at the bottom of the rail during an update check, or when an update or update error is waiting.
+- **Sidebar:** the board closes T3 Code's sidebar once on first run and leaves it to Cmd+B after that.
+- **Language:** board text is English only; it isn't wired into T3 Code's translations.
+
+## How it's built
+
+`scripts/build.sh` clones T3 Code at a tag, applies `patches/t3board.patch` and copies `overlay/` on top. The patch touches only two T3 Code files: `routes/_chat.tsx` and `routes/_chat.index.tsx`. Everything else is new files in `apps/web/src/board/`.

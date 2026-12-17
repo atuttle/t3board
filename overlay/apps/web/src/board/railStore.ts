@@ -44,11 +44,6 @@ export function closeRailPanel() {
   if (state.panel !== null) publish({ ...state, panel: null });
 }
 
-/** The search shortcut: always opens Search with the cursor in the box. */
-export function openRailSearch() {
-  publish({ ...state, panel: "search", focusSearch: state.focusSearch + 1 });
-}
-
 export function setRailQuery(query: string) {
   publish({ ...state, query });
 }

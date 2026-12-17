@@ -38,13 +38,7 @@ import {
 import { SearchPanel } from "./panels/SearchPanel";
 import { SettledPanel } from "./panels/SettledPanel";
 import { SnoozedPanel } from "./panels/SnoozedPanel";
-import {
-  closeRailPanel,
-  openRailSearch,
-  toggleRailPanel,
-  useRailState,
-  type RailPanel,
-} from "./railStore";
+import { closeRailPanel, toggleRailPanel, useRailState, type RailPanel } from "./railStore";
 import type { Suggestion } from "./suggestionsFile";
 import { isSuggestionSnoozed, useSuggestionChoices, useSuggestionsFile } from "./suggestionsStore";
 import { SuggestionCard, SuggestionDetail } from "./SuggestionViews";
@@ -100,7 +94,7 @@ export function Board({ interactive }: { readonly interactive: boolean }) {
       event.preventDefault();
       event.stopPropagation();
       setOpenSuggestionId(null);
-      openRailSearch();
+      toggleRailPanel("search");
     };
     // Bubble phase, as on the card: an open menu or dialog uses Shift+Esc first.
     const onEscape = (event: KeyboardEvent) => {
