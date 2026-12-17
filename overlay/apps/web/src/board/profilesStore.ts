@@ -142,9 +142,20 @@ export function repoMatches(project: EnvironmentProject, repo: string): boolean 
   );
 }
 
+/** The GitHub owner of the project's own repo, lowercase, or null. */
+function projectOwner(project: EnvironmentProject): string | null {
+  const identity = project.repositoryIdentity;
+  if (!identity) return null;
+  if (identity.owner) return identity.owner.toLowerCase();
+  // Canonical keys look like `github.com/owner/repo`.
+  const parts = identity.canonicalKey?.split("/") ?? [];
+  return parts.length >= 3 ? (parts.at(-2)?.toLowerCase() ?? null) : null;
+}
+
 /**
  * A suggestion follows the project for its `repo`: Personal when a matching project is marked
- * Personal, otherwise Work (including no `repo`, or no project for it).
+ * Personal. With no project for the repo, it follows the repo's owner: Personal when every project
+ * under that owner is Personal. Otherwise Work (including no `repo`).
  */
 export function suggestionProfile(
   state: ProfileMarks,
@@ -153,14 +164,14 @@ export function suggestionProfile(
 ): Profile {
   const repo = suggestion.repo;
   if (repo === null) return "work";
-  return projects.some(
-    (project) =>
-      repoMatches(project, repo) &&
-      projectProfile(
-        state,
-        projectKey({ environmentId: project.environmentId, projectId: project.id }),
-      ) === "personal",
-  )
-    ? "personal"
-    : "work";
+  const isPersonal = (project: EnvironmentProject) =>
+    projectProfile(
+      state,
+      projectKey({ environmentId: project.environmentId, projectId: project.id }),
+    ) === "personal";
+  const sameRepo = projects.filter((project) => repoMatches(project, repo));
+  if (sameRepo.length > 0) return sameRepo.some(isPersonal) ? "personal" : "work";
+  const owner = repo.split("/")[0]?.toLowerCase();
+  const sameOwner = projects.filter((project) => projectOwner(project) === owner);
+  return sameOwner.length > 0 && sameOwner.every(isPersonal) ? "personal" : "work";
 }
