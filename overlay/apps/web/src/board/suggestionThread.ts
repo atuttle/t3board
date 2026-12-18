@@ -5,7 +5,13 @@ import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 
 import { NEW_THREAD_ENVIRONMENTS } from "./localSettings";
 import { repoMatches } from "./profilesStore";
-import type { Suggestion } from "./suggestionsFile";
+import type { Suggestion, SuggestionReason } from "./suggestionsFile";
+
+/** Reasons whose card offers "New thread" in place of Copy prompt. */
+const THREAD_REASONS: ReadonlySet<SuggestionReason | null> = new Set([
+  "review-requested",
+  "assigned",
+]);
 
 export interface SuggestionThreadTarget {
   readonly project: EnvironmentProject;
@@ -13,9 +19,9 @@ export interface SuggestionThreadTarget {
 }
 
 /**
- * Where "New thread" starts a review-requested suggestion: the first environment in
+ * Where "New thread" starts a review-requested or assigned suggestion: the first environment in
  * `NEW_THREAD_ENVIRONMENTS` (or any, primary first, when that's empty) with an unarchived project
- * for the suggestion's repo. Null means no such project (or not a review request), and the card
+ * for the suggestion's repo. Null means no such project (or another reason), and the card
  * keeps Copy prompt.
  */
 export function useSuggestionThreadTarget(suggestion: Suggestion): SuggestionThreadTarget | null {
@@ -23,7 +29,7 @@ export function useSuggestionThreadTarget(suggestion: Suggestion): SuggestionThr
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const { repo, prompt } = suggestion;
-  if (suggestion.reason !== "review-requested" || repo === null || prompt === null) return null;
+  if (!THREAD_REASONS.has(suggestion.reason) || repo === null || prompt === null) return null;
   const candidates =
     NEW_THREAD_ENVIRONMENTS.length > 0
       ? NEW_THREAD_ENVIRONMENTS.flatMap((name) =>

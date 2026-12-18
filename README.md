@@ -21,7 +21,7 @@ Needed on `PATH`:
 Both live in `~/.t3board/`.
 
 - `suggestions-repos.txt`: repos to check for Dependabot PRs and other open issues, one `owner/repo` per line. Step 4 creates an empty one if it's missing. See `SUGGESTIONS.md`.
-- `new-thread-environments.txt`: T3 machine names, one per line, in order of preference for a review request's **New thread** button. With no file, the button uses any machine that has the project, the primary one first. The build bakes this file in, so create it before the first build, or rebuild after editing it.
+- `new-thread-environments.txt`: T3 machine names, one per line, in order of preference for the **New thread** button on review requests and assigned issues. With no file, the button uses any machine that has the project, the primary one first. The build bakes this file in, so create it before the first build, or rebuild after editing it.
 
 `#` starts a comment in both files.
 

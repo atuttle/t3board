@@ -127,7 +127,8 @@ if ! /usr/bin/env jq --argjson max "$MAX_ITEMS" '
               "checks failing": "checks-failing"}[$needs | if index("merge conflict") then "merge conflict" else .[0] end];
           "Your PR: \($needs | join(", "))";
           "Fix the \($needs | join(" and ")) on my pull request \(ref) (\(.url)): \(.title)")),
-    (group("assigned") | item("assigned"; "Assigned to you"; issue_prompt)),
+    (group("assigned") | item("assigned"; "Assigned to you";
+      "implement \(.url) in a new worktree full stop with council 9.0. But first check: is this already completed? If so, close the issue with a relevant comment and settle this thread. If not then proceed with implementation.")),
     # One card per repo. The id carries the newest PR number, so a new bump brings back a card
     # you said No to.
     ([group("dependabot")] | group_by(.repository.nameWithOwner) | .[]
