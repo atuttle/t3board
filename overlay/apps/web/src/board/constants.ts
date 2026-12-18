@@ -58,6 +58,7 @@ export const STORAGE_KEYS = {
   sidebarDefaultApplied: "t3board:sidebar-default-closed",
   profiles: "t3board:profiles",
   lastCard: "t3board:last-card",
+  suggestionsCollapsed: "t3board:suggestions:collapsed",
 } as const;
 
 /** Served from the Custom Frontend folder; the rebuild keeps `data/`. */

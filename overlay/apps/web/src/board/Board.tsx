@@ -1,6 +1,8 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   CheckCheckIcon,
+  ChevronsLeftIcon,
+  LightbulbIcon,
   MoonIcon,
   PanelLeftIcon,
   SearchIcon,
@@ -38,7 +40,14 @@ import {
 import { SearchPanel } from "./panels/SearchPanel";
 import { SettledPanel } from "./panels/SettledPanel";
 import { SnoozedPanel } from "./panels/SnoozedPanel";
-import { closeRailPanel, toggleRailPanel, useRailState, type RailPanel } from "./railStore";
+import {
+  closeRailPanel,
+  setSuggestionsCollapsed,
+  toggleRailPanel,
+  useRailState,
+  useSuggestionsCollapsed,
+  type RailPanel,
+} from "./railStore";
 import type { Suggestion } from "./suggestionsFile";
 import { isSuggestionSnoozed, useSuggestionChoices, useSuggestionsFile } from "./suggestionsStore";
 import { SuggestionCard, SuggestionDetail } from "./SuggestionViews";
@@ -62,6 +71,7 @@ const THREAD_COLUMNS: ReadonlyArray<{ readonly id: BoardColumnId; readonly title
  */
 export function Board({ interactive }: { readonly interactive: boolean }) {
   const rail = useRailState();
+  const suggestionsCollapsed = useSuggestionsCollapsed();
   // Live only while searching on the board in front; the copy behind a card stays quiet.
   const data = useBoardData(interactive && rail.panel === "search" && rail.query.trim().length > 0);
   const openThread = useOpenThread();
@@ -139,16 +149,39 @@ export function Board({ interactive }: { readonly interactive: boolean }) {
         <ProfileTabs />
       </WorkspacePageHeader>
       <div className="relative flex min-h-0 flex-1">
-        <Rail openPanel={rail.panel} interactive={interactive} />
+        <Rail
+          openPanel={rail.panel}
+          interactive={interactive}
+          collapsedSuggestions={suggestionsCollapsed ? visibleSuggestions.length : null}
+        />
         <div className="relative flex min-h-0 min-w-0 flex-1 gap-2 overflow-x-auto px-2 pb-3">
-          <Column title="Suggested tasks">
-            <ColumnTitle title="Suggested tasks" count={visibleSuggestions.length} />
-            <SuggestionsColumn
-              items={visibleSuggestions}
-              warning={suggestions.warning}
-              onOpen={setOpenSuggestionId}
-            />
-          </Column>
+          {suggestionsCollapsed ? null : (
+            <Column title="Suggested tasks">
+              <ColumnTitle
+                title="Suggested tasks"
+                count={visibleSuggestions.length}
+                action={
+                  <button
+                    type="button"
+                    aria-label="Collapse suggested tasks into the rail"
+                    title="Collapse into the rail"
+                    className="-my-1 ms-auto rounded-md p-1 outline-hidden hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    onClick={() => {
+                      setOpenSuggestionId(null);
+                      setSuggestionsCollapsed(true);
+                    }}
+                  >
+                    <ChevronsLeftIcon className="size-3.5" />
+                  </button>
+                }
+              />
+              <SuggestionsColumn
+                items={visibleSuggestions}
+                warning={suggestions.warning}
+                onOpen={setOpenSuggestionId}
+              />
+            </Column>
+          )}
           {THREAD_COLUMNS.map((column) => (
             <Column key={column.id} title={column.title}>
               <ThreadColumn
@@ -224,9 +257,12 @@ function ProfileTabs() {
 function Rail({
   openPanel,
   interactive,
+  collapsedSuggestions,
 }: {
   readonly openPanel: RailPanel | null;
   readonly interactive: boolean;
+  /** The suggestion count while the column is folded into the rail; null while it's open. */
+  readonly collapsedSuggestions: number | null;
 }) {
   const { toggleSidebar, open: sidebarOpen } = useSidebar();
   return (
@@ -258,6 +294,14 @@ function Rail({
         active={sidebarOpen}
         onClick={toggleSidebar}
       />
+      {collapsedSuggestions === null ? null : (
+        <RailButton
+          icon={LightbulbIcon}
+          label={`Suggested ${collapsedSuggestions}`}
+          active={false}
+          onClick={() => setSuggestionsCollapsed(false)}
+        />
+      )}
       {interactive ? (
         <div className="mt-auto flex w-8 flex-col items-center gap-2">
           <BoardErrorBoundary name="Usage bars" fallback={null}>
@@ -364,11 +408,20 @@ function Column({ title, children }: { readonly title: string; readonly children
   );
 }
 
-function ColumnTitle({ title, count }: { readonly title: string; readonly count: number | null }) {
+function ColumnTitle({
+  title,
+  count,
+  action,
+}: {
+  readonly title: string;
+  readonly count: number | null;
+  readonly action?: ReactNode;
+}) {
   return (
     <h2 className="flex items-center gap-2 px-3 pt-2.5 pb-1.5 text-xs font-medium text-muted-foreground">
       {title}
       {count === null ? null : <span className="tabular-nums">{count}</span>}
+      {action}
     </h2>
   );
 }

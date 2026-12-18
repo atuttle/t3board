@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
 
+import { STORAGE_KEYS } from "./constants";
+import { readStorage, writeStorage } from "./storage";
+
 export type RailPanel = "search" | "snoozed" | "settled";
 
 interface RailState {
@@ -46,4 +49,27 @@ export function closeRailPanel() {
 
 export function setRailQuery(query: string) {
   publish({ ...state, query });
+}
+
+// The suggestions column, folded into the rail or not. Unlike the panels, this persists: open
+// until you collapse it, then collapsed across restarts and rebuilds until you open it again.
+let suggestionsCollapsed = readStorage(STORAGE_KEYS.suggestionsCollapsed) === true;
+const collapseListeners = new Set<() => void>();
+
+function subscribeCollapse(listener: () => void) {
+  collapseListeners.add(listener);
+  return () => {
+    collapseListeners.delete(listener);
+  };
+}
+
+export function useSuggestionsCollapsed(): boolean {
+  return useSyncExternalStore(subscribeCollapse, () => suggestionsCollapsed);
+}
+
+export function setSuggestionsCollapsed(collapsed: boolean) {
+  if (collapsed === suggestionsCollapsed) return;
+  suggestionsCollapsed = collapsed;
+  writeStorage(STORAGE_KEYS.suggestionsCollapsed, collapsed);
+  for (const listener of collapseListeners) listener();
 }
