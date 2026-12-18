@@ -140,7 +140,7 @@ export function Board({ interactive }: { readonly interactive: boolean }) {
       </WorkspacePageHeader>
       <div className="relative flex min-h-0 flex-1">
         <Rail openPanel={rail.panel} interactive={interactive} />
-        <div className="relative flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto px-3 pb-3">
+        <div className="relative flex min-h-0 min-w-0 flex-1 gap-2 overflow-x-auto px-2 pb-3">
           <Column title="Suggested tasks">
             <ColumnTitle title="Suggested tasks" count={visibleSuggestions.length} />
             <SuggestionsColumn
@@ -346,7 +346,7 @@ function RailPanelSheet({
 function Column({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
     <section
-      className="flex min-h-0 w-72 min-w-64 flex-1 flex-col rounded-xl bg-muted/40"
+      className="flex min-h-0 w-72 min-w-60 flex-1 flex-col rounded-xl bg-muted/40"
       aria-label={title}
     >
       <BoardErrorBoundary
