@@ -1,16 +1,23 @@
+import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type {
-  EnvironmentProject,
-  EnvironmentThreadShell,
+import {
+  resolveThreadProviderStack,
+  type EnvironmentProject,
+  type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useMessages } from "gt-react";
 import { EllipsisIcon, SquarePenIcon, XIcon } from "lucide-react";
-import { useEffect, useEffectEvent, type MouseEvent } from "react";
+import { useEffect, useEffectEvent, type MouseEvent, type ReactNode } from "react";
 
 import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
-import { draftPenClassName, draftSurfaceClassName } from "~/components/sidebar/SidebarThreadRow";
+import { sidebarProviderEntriesAtom } from "~/components/Sidebar";
+import {
+  draftPenClassName,
+  draftSurfaceClassName,
+  SidebarProviderStack,
+} from "~/components/sidebar/SidebarThreadRow";
 import { useThreadHasUnsentDraft } from "~/composerDraftStore";
 import { discardComposerDraft } from "~/lib/discardComposerDraft";
 import { resolveThreadStatusPill } from "~/components/Sidebar.logic";
@@ -159,7 +166,9 @@ export function BoardThreadCard({
   const pill = resolveThreadStatusPill({ thread });
   const pr = column === "coworker" ? pullRequestAwaitingReview(thread) : null;
   const prBadge = useBoardPullRequestBadge(thread, onOpen);
-  const environment = useThreadEnvironment(thread, column === "working");
+  const working = column === "working";
+  const environment = useThreadEnvironment(thread, working);
+  const modelIcon = useThreadModelIcon(thread);
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   // Text typed into this thread's composer and not sent: upstream's sidebar tints the row gold.
   const hasUnsentDraft = useThreadHasUnsentDraft(threadRef);
@@ -177,7 +186,8 @@ export function BoardThreadCard({
       role="button"
       tabIndex={0}
       data-t3board-thread=""
-      className="group/card cursor-default overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-xs outline-hidden hover:border-ring/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      // isolate: upstream's model icon is z-30; keep it from painting over the open card and panels.
+      className="group/card isolate cursor-default overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-xs outline-hidden hover:border-ring/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       onClick={onOpen}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -198,7 +208,9 @@ export function BoardThreadCard({
           ) : null}
           {project ? <ProjectFavicon project={project} className="size-3.5" defer /> : null}
           <span className="min-w-0 truncate">{project?.title ?? ""}</span>
-          <span className="ms-auto shrink-0 tabular-nums">
+          {/* Working cards show the model icon on the bottom line instead. */}
+          <span className="ms-auto flex shrink-0 items-center gap-1.5 tabular-nums">
+            {working ? null : modelIcon}
             {formatRelativeTimeLabel(thread.updatedAt, undefined, m)}
           </span>
           {hasUnsentDraft ? (
@@ -228,17 +240,21 @@ export function BoardThreadCard({
           </button>
         </div>
         <div className="mt-1 line-clamp-2 text-sm font-medium break-words">{thread.title}</div>
-        {pill || pr || prBadge || environment ? (
+        {pill || pr || prBadge || environment || (working && modelIcon) ? (
           <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+            {/* Working: the model icon takes the status dot's place. */}
+            {working ? modelIcon : null}
             {pill ? (
               <>
-                <span
-                  className={cn(
-                    "size-1.5 shrink-0 rounded-full",
-                    pill.dotClass,
-                    pill.pulse && "animate-pulse",
-                  )}
-                />
+                {working && modelIcon ? null : (
+                  <span
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      pill.dotClass,
+                      pill.pulse && "animate-pulse",
+                    )}
+                  />
+                )}
                 <span className={pill.colorClass}>{m(pill.label)}</span>
               </>
             ) : null}
@@ -262,6 +278,17 @@ export function BoardThreadCard({
       </div>
     </li>
   );
+}
+
+/**
+ * The thread's model icon, with the ones it was handed off from, as upstream's sidebar rows show it.
+ * Null until the thread's environment reports that provider.
+ */
+function useThreadModelIcon(thread: EnvironmentThreadShell): ReactNode {
+  const entries = useAtomValue(sidebarProviderEntriesAtom).get(thread.environmentId);
+  const current = resolveThreadProviderStack(thread).at(-1);
+  if (entries === undefined || current === undefined || !entries.has(current)) return null;
+  return <SidebarProviderStack thread={thread} providerEntryByInstanceId={entries} />;
 }
 
 /** Which machine a thread runs on, by the label and machine kind upstream's sidebar uses. */
