@@ -3,18 +3,44 @@ import { useSyncExternalStore } from "react";
 import { STORAGE_KEYS } from "./constants";
 import { readStorage, writeStorage } from "./storage";
 
-export type RailPanel = "search" | "snoozed" | "settled";
+/**
+ * The columns on the board's left that fold into the rail. Folded, each is a rail button;
+ * unfolded, a column with a button to fold it back. Search, Snoozed and Settled start folded;
+ * Suggested tasks starts unfolded. Either way, the choice persists across restarts and rebuilds.
+ */
+export type RailColumn = "search" | "snoozed" | "settled" | "suggestions";
+
+const PANEL_COLUMNS: ReadonlyArray<RailColumn> = ["search", "snoozed", "settled"];
 
 interface RailState {
-  readonly panel: RailPanel | null;
+  readonly expanded: ReadonlySet<RailColumn>;
   readonly query: string;
   /** Bumped to move the cursor into the search box. */
   readonly focusSearch: number;
 }
 
+function readExpanded(): ReadonlySet<RailColumn> {
+  const expanded = new Set<RailColumn>();
+  const stored = readStorage(STORAGE_KEYS.railColumnsExpanded);
+  if (Array.isArray(stored)) {
+    for (const column of PANEL_COLUMNS) if (stored.includes(column)) expanded.add(column);
+  }
+  // Suggested tasks keeps its older key, which records the opposite: folded or not.
+  if (readStorage(STORAGE_KEYS.suggestionsCollapsed) !== true) expanded.add("suggestions");
+  return expanded;
+}
+
+function saveExpanded(expanded: ReadonlySet<RailColumn>) {
+  writeStorage(
+    STORAGE_KEYS.railColumnsExpanded,
+    PANEL_COLUMNS.filter((column) => expanded.has(column)),
+  );
+  writeStorage(STORAGE_KEYS.suggestionsCollapsed, !expanded.has("suggestions"));
+}
+
 // Module state: the board remounts between home and the card frame, and an open search (with
 // its query) should still be there after closing a thread opened from it.
-let state: RailState = { panel: null, query: "", focusSearch: 0 };
+let state: RailState = { expanded: readExpanded(), query: "", focusSearch: 0 };
 const listeners = new Set<() => void>();
 
 function publish(next: RailState) {
@@ -33,43 +59,34 @@ export function useRailState(): RailState {
   return useSyncExternalStore(subscribe, () => state);
 }
 
-/** A rail button: opens its panel, or closes it when it's already open. */
-export function toggleRailPanel(panel: RailPanel) {
-  const opening = state.panel !== panel;
+function setExpanded(column: RailColumn, open: boolean) {
+  if (state.expanded.has(column) === open) return;
+  const expanded = new Set(state.expanded);
+  if (open) expanded.add(column);
+  else expanded.delete(column);
+  saveExpanded(expanded);
   publish({
     ...state,
-    panel: opening ? panel : null,
-    focusSearch: opening && panel === "search" ? state.focusSearch + 1 : state.focusSearch,
+    expanded,
+    focusSearch: open && column === "search" ? state.focusSearch + 1 : state.focusSearch,
   });
 }
 
-export function closeRailPanel() {
-  if (state.panel !== null) publish({ ...state, panel: null });
+/** A rail button: unfolds its column onto the board. */
+export function expandRailColumn(column: RailColumn) {
+  setExpanded(column, true);
+}
+
+/** A column's fold button: tucks it back into the rail. */
+export function collapseRailColumn(column: RailColumn) {
+  setExpanded(column, false);
+}
+
+/** The search shortcut: unfolds Search with the cursor in it, or folds it when it's open. */
+export function toggleRailSearch() {
+  setExpanded("search", !state.expanded.has("search"));
 }
 
 export function setRailQuery(query: string) {
   publish({ ...state, query });
-}
-
-// The suggestions column, folded into the rail or not. Unlike the panels, this persists: open
-// until you collapse it, then collapsed across restarts and rebuilds until you open it again.
-let suggestionsCollapsed = readStorage(STORAGE_KEYS.suggestionsCollapsed) === true;
-const collapseListeners = new Set<() => void>();
-
-function subscribeCollapse(listener: () => void) {
-  collapseListeners.add(listener);
-  return () => {
-    collapseListeners.delete(listener);
-  };
-}
-
-export function useSuggestionsCollapsed(): boolean {
-  return useSyncExternalStore(subscribeCollapse, () => suggestionsCollapsed);
-}
-
-export function setSuggestionsCollapsed(collapsed: boolean) {
-  if (collapsed === suggestionsCollapsed) return;
-  suggestionsCollapsed = collapsed;
-  writeStorage(STORAGE_KEYS.suggestionsCollapsed, collapsed);
-  for (const listener of collapseListeners) listener();
 }

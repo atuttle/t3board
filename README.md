@@ -76,7 +76,7 @@ Environment variables. The launchd agents pick them up when `scripts/install-lau
 
 | Keys | Where | Does |
 |---|---|---|
-| Ctrl+Opt+Shift+Cmd+/ | Board | Opens or closes board search |
+| Ctrl+Opt+Shift+Cmd+/ | Board | Unfolds the Search column with the cursor in it, or folds it back into the rail |
 | Ctrl+Opt+Shift+Cmd+W | Thread card | Closes the card, whatever has focus |
 | Shift+Esc | Thread card | Closes the card. An open menu or dialog, the terminal, or the embedded browser page uses Shift+Esc first; press it again |
 | Ctrl+Opt+Shift+Cmd+W or Shift+Esc | Board | Reopens the last thread card shown, without unsettling it |
@@ -113,6 +113,7 @@ The pipeline retries a failed build after 3 hours. To retry now, after fixing it
 ## What's on the board
 
 - **Columns:** Needs my attention, Working, Needs coworker attention, and Suggested tasks. Cards show linked PRs and, for working threads, which machine they run on. See `SUGGESTIONS.md` for the Suggested tasks column.
+- **Rail columns:** Search, Snoozed, Settled and Suggested tasks fold into the rail on the left. Click a rail button to unfold its column at the board's left edge; click the column's « to fold it back. Search, Snoozed and Settled start folded, Suggested tasks starts unfolded, and each stays the way you left it across restarts. An unfolded column stays put behind an open thread card, so closing the card leaves you where you were.
 - **Work and Personal tabs:** the board opens on Work. Right-click a card, or use its … button, to mark the thread or its whole project as Work or Personal. A thread follows its project unless you mark it on its own, and unmarked projects count as Work. Suggested tasks follow the project for their repo. With no project for the repo, they follow its GitHub owner: Personal when every project under that owner is Personal. Marks are kept in this app's browser storage, so they don't sync between machines.
 - **Unsent drafts:** a new-thread draft you haven't sent shows as a gold card at the top of Needs my attention. Click it to reopen, or press its X to discard. A thread card with unsent text in its composer turns gold and shows a pen; its hover X discards the text.
 - **Usage meters:** the bottom of the rail shows a pair of bars for each account that reports limits: 5-hour on the left, weekly on the right. An account with neither, like a free monthly plan, shows the windows it has. The white line marks how far through the window you are, and usage above it turns red. Colors and initials match each account's badge in **Settings → Providers**. Hover for numbers; click for the Usage page. With a thread open, the same bars lie on their side in the strip above the card, filling left to right.

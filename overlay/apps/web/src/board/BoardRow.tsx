@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
 
-/** A rail panel row: project icon, title, and a short trailing note (when it settled or wakes). */
+/**
+ * A row in the Search, Snoozed or Settled column: project icon, title, and a short trailing note
+ * (when it settled or wakes).
+ */
 export function BoardRow({
   project,
   title,

@@ -1,8 +1,9 @@
 /** T3 Board: shared constants. Everything the board owns lives under `src/board/`. */
 
 /**
- * Ctrl+Opt+Shift+Cmd+/ opens the rail at Search. Matched on `code`, because Shift turns `/` into
- * `?` in `key`. The chord can't type anything, so it fires even while a text box has focus.
+ * Ctrl+Opt+Shift+Cmd+/ unfolds the Search column, or folds it. Matched on `code`, because Shift
+ * turns `/` into `?` in `key`. The chord can't type anything, so it fires even while a text box
+ * has focus.
  */
 export const BOARD_SEARCH_SHORTCUT = {
   code: "Slash",
@@ -59,6 +60,7 @@ export const STORAGE_KEYS = {
   profiles: "t3board:profiles",
   lastCard: "t3board:last-card",
   suggestionsCollapsed: "t3board:suggestions:collapsed",
+  railColumnsExpanded: "t3board:rail:expanded",
 } as const;
 
 /** Served from the Custom Frontend folder; the rebuild keeps `data/`. */

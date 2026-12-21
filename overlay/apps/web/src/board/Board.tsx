@@ -42,23 +42,28 @@ import { SearchPanel } from "./panels/SearchPanel";
 import { SettledPanel } from "./panels/SettledPanel";
 import { SnoozedPanel } from "./panels/SnoozedPanel";
 import {
-  closeRailPanel,
-  setSuggestionsCollapsed,
-  toggleRailPanel,
+  collapseRailColumn,
+  expandRailColumn,
+  toggleRailSearch,
   useRailState,
-  useSuggestionsCollapsed,
-  type RailPanel,
+  type RailColumn,
 } from "./railStore";
 import type { Suggestion } from "./suggestionsFile";
 import { isSuggestionSnoozed, useSuggestionChoices, useSuggestionsFile } from "./suggestionsStore";
 import { SuggestionCard, SuggestionDetail } from "./SuggestionViews";
 import { threadShellKey, useBoardData, useOpenThread, type BoardData } from "./useBoardData";
 
-const PANEL_TITLES: Record<RailPanel, string> = {
-  search: "Search",
-  snoozed: "Snoozed",
-  settled: "Settled",
-};
+/** Left to right, the columns that fold into the rail. They sit before the thread columns. */
+const RAIL_COLUMNS: ReadonlyArray<{
+  readonly id: RailColumn;
+  readonly title: string;
+  readonly icon: LucideIcon;
+}> = [
+  { id: "search", title: "Search", icon: SearchIcon },
+  { id: "snoozed", title: "Snoozed", icon: MoonIcon },
+  { id: "settled", title: "Settled", icon: CheckCheckIcon },
+  { id: "suggestions", title: "Suggested tasks", icon: LightbulbIcon },
+];
 
 const THREAD_COLUMNS: ReadonlyArray<{ readonly id: BoardColumnId; readonly title: string }> = [
   { id: "attention", title: "Needs my attention" },
@@ -72,9 +77,10 @@ const THREAD_COLUMNS: ReadonlyArray<{ readonly id: BoardColumnId; readonly title
  */
 export function Board({ interactive }: { readonly interactive: boolean }) {
   const rail = useRailState();
-  const suggestionsCollapsed = useSuggestionsCollapsed();
   // Live only while searching on the board in front; the copy behind a card stays quiet.
-  const data = useBoardData(interactive && rail.panel === "search" && rail.query.trim().length > 0);
+  const data = useBoardData(
+    interactive && rail.expanded.has("search") && rail.query.trim().length > 0,
+  );
   const openThread = useOpenThread();
   const [menuRequest, setMenuRequest] = useState<ThreadMenuRequest | null>(null);
   const [openSuggestionId, setOpenSuggestionId] = useState<string | null>(null);
@@ -105,7 +111,7 @@ export function Board({ interactive }: { readonly interactive: boolean }) {
       event.preventDefault();
       event.stopPropagation();
       setOpenSuggestionId(null);
-      toggleRailPanel("search");
+      toggleRailSearch();
     };
     // Bubble phase, as on the card: an open menu or dialog uses Shift+Esc first.
     const onEscape = (event: KeyboardEvent) => {
@@ -151,37 +157,47 @@ export function Board({ interactive }: { readonly interactive: boolean }) {
       </WorkspacePageHeader>
       <div className="relative flex min-h-0 flex-1">
         <Rail
-          openPanel={rail.panel}
+          expanded={rail.expanded}
           interactive={interactive}
-          collapsedSuggestions={suggestionsCollapsed ? visibleSuggestions.length : null}
+          suggestionCount={visibleSuggestions.length}
         />
         <div className="relative flex min-h-0 min-w-0 flex-1 gap-2 overflow-x-auto px-2 pb-3">
-          {suggestionsCollapsed ? null : (
-            <Column title="Suggested tasks">
-              <ColumnTitle
-                title="Suggested tasks"
-                count={visibleSuggestions.length}
-                action={
-                  <button
-                    type="button"
-                    aria-label="Collapse suggested tasks into the rail"
-                    title="Collapse into the rail"
-                    className="-my-1 ms-auto rounded-md p-1 outline-hidden hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                    onClick={() => {
-                      setOpenSuggestionId(null);
-                      setSuggestionsCollapsed(true);
-                    }}
-                  >
-                    <ChevronsLeftIcon className="size-3.5" />
-                  </button>
+          {RAIL_COLUMNS.map((column) =>
+            rail.expanded.has(column.id) ? (
+              <Column
+                key={column.id}
+                title={column.title}
+                heading={
+                  <ColumnTitle
+                    title={column.title}
+                    count={column.id === "suggestions" ? visibleSuggestions.length : null}
+                    action={
+                      <FoldButton
+                        title={column.title}
+                        onClick={() => {
+                          if (column.id === "suggestions") setOpenSuggestionId(null);
+                          collapseRailColumn(column.id);
+                        }}
+                      />
+                    }
+                  />
                 }
-              />
-              <SuggestionsColumn
-                items={visibleSuggestions}
-                warning={suggestions.warning}
-                onOpen={setOpenSuggestionId}
-              />
-            </Column>
+              >
+                {column.id === "search" ? (
+                  <SearchPanel data={data} />
+                ) : column.id === "snoozed" ? (
+                  <SnoozedPanel data={data} snoozedSuggestions={snoozedSuggestions} />
+                ) : column.id === "settled" ? (
+                  <SettledPanel data={data} />
+                ) : (
+                  <SuggestionsColumn
+                    items={visibleSuggestions}
+                    warning={suggestions.warning}
+                    onOpen={setOpenSuggestionId}
+                  />
+                )}
+              </Column>
+            ) : null,
           )}
           {THREAD_COLUMNS.map((column) => (
             <Column key={column.id} title={column.title}>
@@ -197,31 +213,6 @@ export function Board({ interactive }: { readonly interactive: boolean }) {
             </Column>
           ))}
         </div>
-        {rail.panel !== null ? (
-          // Clicking outside the panel closes it without also opening whatever is under it.
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 right-0 left-10 z-10"
-            onClick={closeRailPanel}
-          />
-        ) : null}
-        <RailPanelSheet panel={rail.panel}>
-          {(panel) => (
-            <BoardErrorBoundary
-              key={panel}
-              name={`${PANEL_TITLES[panel]} panel`}
-              fallback={<BrokenPiece name={`${PANEL_TITLES[panel]} panel`} />}
-            >
-              {panel === "search" ? (
-                <SearchPanel data={data} />
-              ) : panel === "snoozed" ? (
-                <SnoozedPanel data={data} snoozedSuggestions={snoozedSuggestions} />
-              ) : (
-                <SettledPanel data={data} />
-              )}
-            </BoardErrorBoundary>
-          )}
-        </RailPanelSheet>
         {openSuggestion ? (
           <SuggestionDetail suggestion={openSuggestion} onClose={() => setOpenSuggestionId(null)} />
         ) : null}
@@ -256,14 +247,13 @@ function ProfileTabs() {
 }
 
 function Rail({
-  openPanel,
+  expanded,
   interactive,
-  collapsedSuggestions,
+  suggestionCount,
 }: {
-  readonly openPanel: RailPanel | null;
+  readonly expanded: ReadonlySet<RailColumn>;
   readonly interactive: boolean;
-  /** The suggestion count while the column is folded into the rail; null while it's open. */
-  readonly collapsedSuggestions: number | null;
+  readonly suggestionCount: number;
 }) {
   const { toggleSidebar, open: sidebarOpen } = useSidebar();
   return (
@@ -272,36 +262,21 @@ function Rail({
       className="flex w-10 shrink-0 flex-col items-center gap-1.5 pb-3 ps-1.5"
     >
       <RailButton
-        icon={SearchIcon}
-        label="Search"
-        active={openPanel === "search"}
-        onClick={() => toggleRailPanel("search")}
-      />
-      <RailButton
-        icon={MoonIcon}
-        label="Snoozed"
-        active={openPanel === "snoozed"}
-        onClick={() => toggleRailPanel("snoozed")}
-      />
-      <RailButton
-        icon={CheckCheckIcon}
-        label="Settled"
-        active={openPanel === "settled"}
-        onClick={() => toggleRailPanel("settled")}
-      />
-      <RailButton
         icon={PanelLeftIcon}
         label="Sidebar"
         active={sidebarOpen}
         onClick={toggleSidebar}
       />
-      {collapsedSuggestions === null ? null : (
-        <RailButton
-          icon={LightbulbIcon}
-          label={`Suggested ${collapsedSuggestions}`}
-          active={false}
-          onClick={() => setSuggestionsCollapsed(false)}
-        />
+      {/* A folded column waits here; unfolded, its button leaves the rail. */}
+      {RAIL_COLUMNS.map((column) =>
+        expanded.has(column.id) ? null : (
+          <RailButton
+            key={column.id}
+            icon={column.icon}
+            label={column.id === "suggestions" ? `Suggested ${suggestionCount}` : column.title}
+            onClick={() => expandRailColumn(column.id)}
+          />
+        ),
       )}
       {interactive ? (
         <div className="mt-auto flex w-8 flex-col items-center gap-2">
@@ -346,12 +321,13 @@ function RailUpdateButton() {
 function RailButton({
   icon: Icon,
   label,
-  active,
+  active = false,
   onClick,
 }: {
   readonly icon: LucideIcon;
   readonly label: string;
-  readonly active: boolean;
+  /** Only for toggles (the sidebar); a column's button just unfolds it. */
+  readonly active?: boolean;
   readonly onClick: () => void;
 }) {
   return (
@@ -371,54 +347,29 @@ function RailButton({
 }
 
 /**
- * Slides over the board next to the rail. Keeps showing the last panel while it slides closed.
+ * A column and its crash boundary. Placement runs inside it, so bad thread data breaks one column.
+ * A `heading` sits outside the boundary, so a broken column can still be folded away.
  */
-function RailPanelSheet({
-  panel,
+function Column({
+  title,
+  heading,
   children,
 }: {
-  readonly panel: RailPanel | null;
-  readonly children: (panel: RailPanel) => ReactNode;
+  readonly title: string;
+  readonly heading?: ReactNode;
+  readonly children: ReactNode;
 }) {
-  const [shown, setShown] = useState<RailPanel | null>(panel);
-  if (panel !== null && panel !== shown) setShown(panel);
-  const open = panel !== null;
-  return (
-    <aside
-      aria-label={shown ? PANEL_TITLES[shown] : undefined}
-      inert={!open}
-      className={cn(
-        "absolute top-0 bottom-3 left-10 z-20 flex w-[min(24rem,calc(100%-3rem))] flex-col overflow-hidden rounded-e-xl border border-s-0 border-border bg-popover text-popover-foreground shadow-xl transition-[translate,opacity] duration-200 ease-out",
-        open ? "translate-x-0 opacity-100" : "pointer-events-none -translate-x-4 opacity-0",
-      )}
-      onTransitionEnd={(event) => {
-        if (event.target === event.currentTarget && !open) setShown(null);
-      }}
-    >
-      {shown ? (
-        <>
-          <div className="px-3 pt-2.5 pb-1 text-xs font-medium text-muted-foreground">
-            {PANEL_TITLES[shown]}
-          </div>
-          {children(shown)}
-        </>
-      ) : null}
-    </aside>
-  );
-}
-
-/** A column and its crash boundary. Placement runs inside it, so bad thread data breaks one column. */
-function Column({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
     <section
       className="flex min-h-0 w-72 min-w-60 flex-1 flex-col rounded-xl bg-muted/40"
       aria-label={title}
     >
+      {heading}
       <BoardErrorBoundary
         name={`${title} column`}
         fallback={
           <>
-            <ColumnTitle title={title} count={null} />
+            {heading ? null : <ColumnTitle title={title} count={null} />}
             <BrokenPiece name={`${title} column`} />
           </>
         }
@@ -444,6 +395,20 @@ function ColumnTitle({
       {count === null ? null : <span className="tabular-nums">{count}</span>}
       {action}
     </h2>
+  );
+}
+
+function FoldButton({ title, onClick }: { readonly title: string; readonly onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Fold ${title} into the rail`}
+      title="Fold into the rail"
+      className="-my-1 ms-auto rounded-md p-1 outline-hidden hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      onClick={onClick}
+    >
+      <ChevronsLeftIcon className="size-3.5" />
+    </button>
   );
 }
 

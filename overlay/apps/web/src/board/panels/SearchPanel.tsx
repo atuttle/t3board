@@ -28,7 +28,7 @@ export function SearchPanel({ data }: { readonly data: BoardData }) {
   const now = new Date(nowMs).toISOString();
 
   const focusedFor = useRef<number | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves the cursor into the box when the panel opens or the shortcut asks again
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves the cursor into the box when the column unfolds
   useEffect(() => {
     if (focusedFor.current === focusSearch) return;
     focusedFor.current = focusSearch;
