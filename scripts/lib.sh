@@ -30,7 +30,11 @@ notify() {
 }
 
 installed_version() {
-  /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist" 2>/dev/null
+  # Empty while Info.plist is missing (mid-update). PlistBuddy prints that error to stdout, not
+  # stderr, so only print what it read on success.
+  local version
+  version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist" 2>/dev/null)" || return 0
+  printf '%s\n' "$version"
 }
 
 deployed_version() {
