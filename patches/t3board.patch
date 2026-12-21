@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/routes/_chat.index.tsx b/apps/web/src/routes/_chat.index.tsx
-index 0750bbfe..ae9515b2 100644
+index ecd60b11..7502caa7 100644
 --- a/apps/web/src/routes/_chat.index.tsx
 +++ b/apps/web/src/routes/_chat.index.tsx
 @@ -7,6 +7,7 @@ import { T, useGT } from "gt-react";
@@ -8,8 +8,8 @@ index 0750bbfe..ae9515b2 100644
  import { isElectron } from "../env";
 +import { BoardHome } from "../board/BoardHome";
  import { NoProjectsHero } from "../components/NoProjectsHero";
- import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
  import { Button } from "../components/ui/button";
+ import { HostedEmptyState } from "../components/HostedEmptyState";
 @@ -40,7 +41,7 @@ function ChatIndexRouteView() {
      if (environments.length === 0) return <HostedEmptyState />;
    }

@@ -24,9 +24,11 @@ git clone --quiet --depth 1 --single-branch --branch "$tag" "$UPSTREAM" "$work" 
 cd "$work"
 
 log "build $version: patch + overlay"
+# -C1: match one line of context, not three, so upstream editing a neighboring import doesn't
+# break the patch. The typecheck below catches a hunk that lands somewhere wrong.
 for patch in "$REPO"/patches/*.patch; do
-  git apply --check "$patch" || die "patch no longer applies: $(basename "$patch")"
-  git apply "$patch"
+  git apply --check -C1 "$patch" || die "patch no longer applies: $(basename "$patch")"
+  git apply -C1 "$patch"
 done
 cp -R "$REPO/overlay/." "$work/"
 
