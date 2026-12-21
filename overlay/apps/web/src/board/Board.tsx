@@ -12,6 +12,7 @@ import {
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 
 import { SidebarUpdatePill } from "~/components/sidebar/SidebarUpdatePill";
+import { useUpdateEverythingRun } from "~/components/sidebar/updateEverythingRun";
 import { useSidebar } from "~/components/ui/sidebar";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { isElectron } from "~/env";
@@ -311,14 +312,34 @@ function Rail({
               sits here. Renders nothing unless there's an update, an update check or an error. */}
           {sidebarOpen ? null : (
             <BoardErrorBoundary name="Update button" fallback={null}>
-              <ul className="flex w-8 flex-col items-center gap-1.5">
-                <SidebarUpdatePill />
-              </ul>
+              <RailUpdateButton />
             </BoardErrorBoundary>
           )}
         </div>
       ) : null}
     </nav>
+  );
+}
+
+/**
+ * Upstream's update button. While an update runs it turns into a capsule that shows progress, but
+ * only at 5rem wide or more, so during a run it hangs off the rail over the board's bottom-left
+ * corner. The elements stay the same either way, so the button keeps its state when a run starts.
+ */
+function RailUpdateButton() {
+  const running = useUpdateEverythingRun() !== null;
+  return (
+    <div className={cn("relative w-8", running && "h-8")}>
+      <ul
+        className={
+          running
+            ? "absolute bottom-0 left-0 z-10 flex w-52"
+            : "flex w-8 flex-col items-center gap-1.5"
+        }
+      >
+        <SidebarUpdatePill />
+      </ul>
+    </div>
   );
 }
 
