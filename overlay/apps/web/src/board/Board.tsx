@@ -22,7 +22,7 @@ import { cn } from "~/lib/utils";
 import { BoardDraftCard, useBoardDrafts } from "./BoardDrafts";
 import { useSuggestionWorkCheck } from "./takenSuggestions";
 import { BoardErrorBoundary, BrokenPiece } from "./BoardErrorBoundary";
-import { QuotaRail } from "./QuotaRail";
+import { QuotaMeters } from "./QuotaMeters";
 import { BoardThreadCard, ThreadMenuHost, type ThreadMenuRequest } from "./BoardThreadCard";
 import { boardColumnOf, type BoardColumnId } from "./boardColumns";
 import {
@@ -306,7 +306,7 @@ function Rail({
       {interactive ? (
         <div className="mt-auto flex w-8 flex-col items-center gap-2">
           <BoardErrorBoundary name="Usage bars" fallback={null}>
-            <QuotaRail />
+            <QuotaMeters layout="rail" />
           </BoardErrorBoundary>
           {/* Upstream's update button lives in the sidebar footer; with the sidebar closed it
               sits here. Renders nothing unless there's an update, an update check or an error. */}

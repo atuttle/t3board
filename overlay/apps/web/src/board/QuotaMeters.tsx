@@ -15,6 +15,7 @@ import { formatResetsIn } from "@t3tools/shared/usageLimitsCopy";
 import { useNavigate } from "@tanstack/react-router";
 
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { cn } from "~/lib/utils";
 import { barColor } from "~/components/usage/UsageLimits";
 import { usePrimarySettings } from "~/hooks/useSettings";
 import {
@@ -29,17 +30,25 @@ import { useMinuteClock } from "./useBoardData";
 
 const OVER_PACE_COLOR = "#e5484d";
 
+/**
+ * `rail`: the board's left rail, bars standing up and filling from the bottom. `strip`: the topbar
+ * strip above an open thread card, the same bars turned on their side and filling from the left.
+ */
+export type QuotaLayout = "rail" | "strip";
+
 interface Bar {
   readonly title: string;
   readonly window: ServerProviderUsageWindow | null;
 }
 
 /**
- * One pair of bars per subscription account, above the update button: 5-hour on the left,
- * weekly on the right. An account with neither (a monthly-only plan) shows what it reports. Usage fills from the bottom; the white line is how far through the
- * window we are. Usage above the line is red; unused room below it is a tint of the account color.
+ * One pair of bars per subscription account: 5-hour first (left in the rail, top in the strip),
+ * weekly second. An account with neither (a monthly-only plan) shows what it reports. Usage fills
+ * from the bottom (rail) or the left (strip); the white line is how far through the window we are.
+ * Usage past the line is red; unused room short of it is a tint of the account color.
  */
-export function QuotaRail() {
+export function QuotaMeters({ layout }: { readonly layout: QuotaLayout }) {
+  const strip = layout === "strip";
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
   const now = useMinuteClock();
   const navigate = useNavigate();
@@ -55,7 +64,10 @@ export function QuotaRail() {
   );
   if (accounts.length === 0) return null;
   return (
-    <ul aria-label="Subscription usage" className="flex w-8 flex-col items-center gap-2">
+    <ul
+      aria-label="Subscription usage"
+      className={strip ? "flex items-center gap-2" : "flex w-8 flex-col items-center gap-2"}
+    >
       {accounts.map(({ account, bars }) => {
         const instance = accountInstance(
           account,
@@ -78,21 +90,32 @@ export function QuotaRail() {
                   <button
                     type="button"
                     aria-label={`${name} usage`}
-                    className="flex w-8 flex-col items-center gap-1 rounded-md py-1.5 outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    className={cn(
+                      "flex items-center gap-1 rounded-md outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                      strip
+                        ? "flex-row-reverse gap-1.5 px-1.5 py-1 [-webkit-app-region:no-drag]"
+                        : "w-8 flex-col py-1.5",
+                    )}
                     onClick={() => void navigate({ to: "/usage" })}
                   />
                 }
               >
-                <span className="flex gap-1">
+                <span className={cn("flex gap-1", strip && "flex-col")}>
                   {bars.map((bar) => (
-                    <QuotaBar key={bar.title} window={bar.window} color={color} now={now} />
+                    <QuotaBar
+                      key={bar.title}
+                      layout={layout}
+                      window={bar.window}
+                      color={color}
+                      now={now}
+                    />
                   ))}
                 </span>
                 <span aria-hidden className="text-2xs leading-none font-semibold" style={{ color }}>
                   {initials}
                 </span>
               </TooltipTrigger>
-              <TooltipPopup side="right">
+              <TooltipPopup side={strip ? "bottom" : "right"}>
                 <div className="flex flex-col gap-1 py-0.5">
                   <div className="font-medium">{name}</div>
                   {bars.map((bar) => (
@@ -109,54 +132,70 @@ export function QuotaRail() {
 }
 
 function QuotaBar({
+  layout,
   window,
   color,
   now,
 }: {
+  readonly layout: QuotaLayout;
   readonly window: ServerProviderUsageWindow | null;
   readonly color: string;
   readonly now: number;
 }) {
+  const size = layout === "strip" ? "h-2.5 w-16" : "h-16 w-2.5";
   if (window === null) {
-    return <span className="h-16 w-2.5 rounded-xs border border-dashed border-border" />;
+    return <span className={cn(size, "rounded-xs border border-dashed border-border")} />;
   }
   const used = clamp(window.usedPercent);
   const elapsed = elapsedPercent(window, now);
   const solidTop = elapsed === null ? used : Math.min(used, elapsed);
   return (
-    <span className="relative h-16 w-2.5 overflow-hidden rounded-xs bg-muted">
-      <Segment from={0} to={solidTop} color={color} />
+    <span className={cn(size, "relative overflow-hidden rounded-xs bg-muted")}>
+      <Segment layout={layout} from={0} to={solidTop} color={color} />
       {elapsed !== null && used > elapsed ? (
-        <Segment from={elapsed} to={used} color={OVER_PACE_COLOR} />
+        <Segment layout={layout} from={elapsed} to={used} color={OVER_PACE_COLOR} />
       ) : null}
       {elapsed !== null && elapsed > used ? (
         <Segment
+          layout={layout}
           from={used}
           to={elapsed}
           color={`color-mix(in oklab, ${color} 35%, transparent)`}
         />
       ) : null}
-      {elapsed !== null ? (
+      {elapsed === null ? null : layout === "strip" ? (
+        <span
+          className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-foreground"
+          style={{ left: `${elapsed}%` }}
+        />
+      ) : (
         <span
           className="absolute inset-x-0 h-0.5 -translate-y-1/2 bg-foreground"
           style={{ bottom: `${elapsed}%` }}
         />
-      ) : null}
+      )}
     </span>
   );
 }
 
 function Segment({
+  layout,
   from,
   to,
   color,
 }: {
+  readonly layout: QuotaLayout;
   readonly from: number;
   readonly to: number;
   readonly color: string;
 }) {
   if (to <= from) return null;
-  return (
+  return layout === "strip" ? (
+    <span
+      className="absolute inset-y-0"
+      style={{ left: `${from}%`, width: `${to - from}%`, background: color }}
+    />
+  ) : (
     <span
       className="absolute inset-x-0"
       style={{ bottom: `${from}%`, height: `${to - from}%`, background: color }}

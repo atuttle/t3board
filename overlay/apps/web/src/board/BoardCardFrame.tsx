@@ -18,6 +18,7 @@ import { Board } from "./Board";
 import { BoardErrorBoundary } from "./BoardErrorBoundary";
 import { isBoardCloseCardEscape, isBoardCloseCardShortcut } from "./constants";
 import { rememberCard } from "./lastCard";
+import { QuotaMeters } from "./QuotaMeters";
 import "./board.css";
 
 /**
@@ -128,6 +129,13 @@ function CardFrame({ children }: { readonly children: ReactNode }) {
         className="absolute inset-x-6 top-(--workspace-topbar-height) bottom-6 flex overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
       >
         {children}
+      </div>
+      {/* The rail's usage bars are behind the shadow, so they show again here, on their side, centered
+          between the traffic lights (16px in, about 52px wide) and the X (right-6, size-7). */}
+      <div className="pointer-events-none absolute top-0 right-[calc(1.5rem+1.75rem+0.75rem)] left-[calc(16px+52px+0.75rem)] z-10 flex h-(--workspace-topbar-height) items-center justify-center *:pointer-events-auto">
+        <BoardErrorBoundary name="Usage bars" fallback={null}>
+          <QuotaMeters layout="strip" />
+        </BoardErrorBoundary>
       </div>
       <button
         type="button"
