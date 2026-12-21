@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 
 import { useConnectedEnvironmentIds } from "~/state/environments";
 import { useThreadSearch } from "~/state/queries";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 
 import { BoardRow, PanelHeading } from "../BoardRow";
 import { setRailQuery, useRailState } from "../railStore";
@@ -53,8 +53,8 @@ export function SearchPanel({ data }: { readonly data: BoardData }) {
     const note = data.snoozedKeys.has(key)
       ? `wakes in ${snoozeWakeLabel(thread.snoozedUntil ?? now, { now }, m)}`
       : data.settledKeys.has(key)
-        ? `settled ${formatRelativeTimeLabel(thread.settledAt ?? thread.updatedAt, undefined, m)}`
-        : formatRelativeTimeLabel(thread.updatedAt, undefined, m);
+        ? `settled ${formatRelativeTimeLabel(thread.settledAt ?? thread.updatedAt, m)}`
+        : formatRelativeTimeLabel(thread.updatedAt, m);
     return (
       <BoardRow
         key={key}

@@ -26,7 +26,7 @@ import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
 import { cn } from "~/lib/utils";
 import { useEnvironmentMachines, useEnvironments } from "~/state/environments";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 
 import { pullRequestAwaitingReview, type BoardColumnId } from "./boardColumns";
 import { useBoardPullRequestBadge } from "./BoardPullRequestBadge";
@@ -211,7 +211,7 @@ export function BoardThreadCard({
           {/* Working cards show the model icon on the bottom line instead. */}
           <span className="ms-auto flex shrink-0 items-center gap-1.5 tabular-nums">
             {working ? null : modelIcon}
-            {formatRelativeTimeLabel(thread.updatedAt, undefined, m)}
+            {formatRelativeTimeLabel(thread.updatedAt, m)}
           </span>
           {hasUnsentDraft ? (
             <button

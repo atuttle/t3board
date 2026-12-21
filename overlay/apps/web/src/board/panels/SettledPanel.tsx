@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { useServerConfigs } from "~/state/entities";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderSettledShelf";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 
 import { BoardRow, SmallButton } from "../BoardRow";
 import { threadShellKey, useOpenThread, type BoardData } from "../useBoardData";
@@ -59,7 +59,7 @@ export function SettledPanel({ data }: { readonly data: BoardData }) {
               key={threadShellKey(thread)}
               project={data.projectOf(thread)}
               title={thread.title}
-              note={formatRelativeTimeLabel(thread.settledAt ?? thread.updatedAt, undefined, m)}
+              note={formatRelativeTimeLabel(thread.settledAt ?? thread.updatedAt, m)}
               onOpen={() => openThread(thread)}
             />
           ))}

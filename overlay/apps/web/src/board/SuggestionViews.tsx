@@ -17,7 +17,7 @@ import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useClientSettings } from "~/hooks/useSettings";
 import { readLocalApi } from "~/localApi";
 import { usePrimaryEnvironmentId } from "~/state/environments";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 
 import { SuggestionReasonIcon } from "./SuggestionReasonIcon";
 import type { Suggestion } from "./suggestionsFile";
@@ -52,7 +52,7 @@ export function SuggestionCard({
             <span className="min-w-0 truncate">{meta}</span>
             {suggestion.updatedAt ? (
               <span className="ms-auto shrink-0 tabular-nums">
-                {formatRelativeTimeLabel(suggestion.updatedAt, undefined, m)}
+                {formatRelativeTimeLabel(suggestion.updatedAt, m)}
               </span>
             ) : null}
           </div>
