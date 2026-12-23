@@ -432,7 +432,9 @@ function ThreadColumn({
   return (
     <>
       <ColumnTitle title={title} count={drafts.length + threads.length} />
-      <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+      {/* shrink-0: cards clip with overflow-hidden, so as flex items they would squash to fit
+          the column instead of overflowing it, and the list would never scroll. */}
+      <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 *:shrink-0">
         {drafts.map((draft) => (
           <BoardDraftCard
             key={draft.draftId}
@@ -472,7 +474,9 @@ function SuggestionsColumn({
           <span className="min-w-0 break-words">{warning}</span>
         </p>
       ) : null}
-      <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+      {/* shrink-0: cards clip with overflow-hidden, so as flex items they would squash to fit
+          the column instead of overflowing it, and the list would never scroll. */}
+      <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 *:shrink-0">
         {items.map((item) => (
           <SuggestionCard key={item.id} suggestion={item} onOpen={() => onOpen(item.id)} />
         ))}
